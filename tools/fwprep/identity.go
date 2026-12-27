@@ -31,6 +31,7 @@ var panels = map[string][3]int{
 	// iPhone Duo: the outer panel, the one the device tree's display0 (surface-type 1) and
 	// MobileGestalt's main screen describe. The inner one is panels2's.
 	"iPhone19,4": {1398, 2034, 460},
+	"iPhone11,8": {828, 1792, 326}, // iPhone XR
 }
 
 // The second built-in panel of a device that has one, at the first one's density: an iPhone
@@ -51,6 +52,7 @@ var cpuSubtypes = map[string]int{"iPhone19,4": 12}
 // (kernel/identity.h has that as its default), from the kernelcache of the same IPSW.
 var kernVersions = map[string]string{
 	"iPhone19,4": "Darwin Kernel Version 27.2.0: Tue Oct 13 23:50:12 PDT 2026; root:xnu-13432.52.2~7/RELEASE_ARM64_T8160",
+	"iPhone11,8": "Darwin Kernel Version 24.6.0: Wed Oct 15 21:14:36 PDT 2025; root:xnu-11417.140.69.702.20~1/RELEASE_ARM64_T8020",
 }
 
 // writeIdentity writes or removes the identity beside the registry in dir, which is

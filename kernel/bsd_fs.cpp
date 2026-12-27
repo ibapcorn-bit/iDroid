@@ -621,7 +621,7 @@ int clone_entry(char* src, char* dst, bool own, bool copy_acl, CloneScratch& scr
     // source's mode whatever the umask, so it is set, not compared with what was asked for.
     d::set_guest_mode(dst, -1, guest.st_mode & 07777, false);
     uint32_t fl = d::get_guest_flags(src, -1, false);
-    if (d::g_macos_ssv) fl &= ~d::UF_TRACKED_;  // A copy has no claim on the source's versions.
+    if (d::tracks_documents()) fl &= ~d::UF_TRACKED_;  // A copy has no claim on the source's versions.
     if (fl) d::set_guest_flags(dst, -1, fl, false);
   }
   if (own) d::set_owner(dst, -1, proc::cred().euid, proc::cred().egid, false, true);
@@ -819,7 +819,7 @@ Sys do_getattrlist(const char* host_path, const char* guest_path, uint64_t alist
     int fd = -1;
     ~Pin() { if (fd >= 0) close(fd); }
   } pin;
-  const char* locked_path = fd < 0 && d::g_macos_ssv && (common & 0x100000) ? host_path : nullptr;
+  const char* locked_path = fd < 0 && d::tracks_documents() && (common & 0x100000) ? host_path : nullptr;
   AttrHold order(locked_path, locked_path);
   if (locked_path) {
     pin.fd = open(host_path, O_PATH | O_CLOEXEC | (nofollow ? O_NOFOLLOW : 0));
@@ -922,7 +922,7 @@ Sys do_getattrlist(const char* host_path, const char* guest_path, uint64_t alist
     d::whole_second_times(st);         // as stat reports them (darwin.h)
   }
   uint32_t flags = 0, document = 0;
-  if (d::g_macos_ssv && (rc & 0x100000)) {
+  if (d::tracks_documents() && (rc & 0x100000)) {
     AttrHold hold(st);
     if (int e = document_flags(fd, &flags, &document)) return Sys::fail(e);
   } else if (rc & 0x40000) {
@@ -3615,7 +3615,7 @@ bool fs_call(Ctx& c, int n, const uint64_t* a, Sys* out) {
           if (r.err) {
             // A failed document lookup must not silently hide a Mac file.
             // Return completed records first, then retry from this entry.
-            if (d::g_macos_ssv && (al[1] & 0x100000) && r.err != d::ENOENT_) {
+            if (d::tracks_documents() && (al[1] & 0x100000) && r.err != d::ENOENT_) {
               lseek(dfd, pos, SEEK_SET);
               *out = count ? Sys::ok(count) : r;
               return true;

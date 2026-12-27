@@ -1629,7 +1629,9 @@ void load() {
   if (!BinParser(buf.data(), buf.size()).parse(&root)) fatal("IOKit registry: bad file");
   add_node(root, -1);
   // MobileGestalt reads the backing scale from IODeviceTree:/chosen (fwprep/registry.go).
-  if (identity::display_scale() != 3) {
+  // Always sync it on iPhones so both iPhone XR (stock 2x) and iPhone 14 (stock 3x) match
+  // --phone-display when switching between 2x and 3x.
+  if (identity::phone()) {
     for (auto& n : g_nodes) {
       if (n.name != "chosen") continue;
       for (auto& [key, v] : n.props.dict)
@@ -3866,14 +3868,6 @@ void touches_note(uint64_t arrived, uint64_t stamped) {
   moves = 0;
 }
 
-// The service's queue (data_queue_put). Lock held. Nothing before the client has given its
-// port: the reader is only told when the queue goes from empty to not, so an event queued
-// before then would leave every later one unread.
-void hid_enqueue(HidService& d, const void* data, uint32_t size) {
-  if (!d.queue || !d.notify_port) return;
-  data_queue_put(d.queue, kHidQueueSize, d.notify_port, data, size);  // full: the event is lost
-}
-
 struct HidEventHeader {
   uint64_t timestamp, sender;
   uint32_t options, attribute_length, event_count;
@@ -3890,6 +3884,67 @@ struct HidDigitizerEventData {  // IOHIDDigitizerEventData, 160 bytes
   uint32_t generation, will_update_mask, did_update_mask, pad2;
 };
 static_assert(sizeof(HidDigitizerEventData) == 160);
+
+// iOS 18 IOHIDEventCreateDigitizerEvent uses signed 16.16 fields, including
+// the six orientation values (quality or polar). The queue buffer is unaligned.
+struct HidDigitizer18 {
+  uint32_t size, type, options;
+  uint8_t depth, reserved[3];
+  int32_t x, y, z;
+  uint32_t transducer_index, transducer_type, identity, event_mask, child_event_mask, button_mask;
+  int32_t tip_pressure, barrel_pressure, twist;
+  uint32_t orientation_type;
+  int32_t quality, density, irregularity, major_radius, minor_radius, accuracy;
+  uint32_t generation, will_update_mask, did_update_mask;
+};
+static_assert(sizeof(HidDigitizer18) == 104);
+
+HidDigitizer18 digitizer18(const HidDigitizerEventData& e) {
+  auto fixed = [](double v) { return static_cast<int32_t>(v * 65536.0); };
+  return {sizeof(HidDigitizer18), e.type, e.options, e.depth, {},
+          fixed(e.x), fixed(e.y), fixed(e.z),
+          e.transducer_index, e.transducer_type, e.identity, e.event_mask, e.child_event_mask, e.button_mask,
+          fixed(e.tip_pressure), fixed(e.barrel_pressure), fixed(e.twist), e.orientation_type,
+          fixed(e.quality), fixed(e.density), fixed(e.irregularity), fixed(e.major_radius),
+          fixed(e.minor_radius), fixed(e.accuracy), e.generation, e.will_update_mask, e.did_update_mask};
+}
+
+// The service's queue (data_queue_put). Lock held. Nothing before the client has given its
+// port: the reader is only told when the queue goes from empty to not, so an event queued
+// before then would leave every later one unread.
+void hid_enqueue(HidService& d, void* data, uint32_t size) {
+  if (!d.queue || !d.notify_port) return;
+  // iOS 18 reads one queue header followed by contiguous event data. Newer
+  // guests expect a header per event. Compact only our local outgoing reports.
+  auto* bytes = static_cast<uint8_t*>(data);
+  HidEventHeader head;
+  memcpy(&head, bytes, sizeof head);
+  if (head.event_count > 1 && identity::ios18()) {
+    uint32_t src = sizeof head, dst = sizeof head;
+    for (uint32_t i = 0; i < head.event_count; ++i) {
+      if (i) src += sizeof head;
+      if (src > size || size - src < sizeof(uint32_t)) return;
+      uint32_t len;
+      memcpy(&len, bytes + src, sizeof len);
+      if (len < 2 * sizeof(uint32_t) || len > size - src) return;
+      uint32_t type;
+      memcpy(&type, bytes + src + sizeof len, sizeof type);
+      if (type == 11 && len == sizeof(HidDigitizerEventData)) {
+        HidDigitizerEventData event;
+        memcpy(&event, bytes + src, sizeof event);
+        const auto compact = digitizer18(event);
+        memcpy(bytes + dst, &compact, sizeof compact);
+        dst += sizeof compact;
+      } else {
+        if (i) memmove(bytes + dst, bytes + src, len);
+        dst += len;
+      }
+      src += len;
+    }
+    size = dst;
+  }
+  data_queue_put(d.queue, kHidQueueSize, d.notify_port, data, size);  // full: the event is lost
+}
 
 struct HidKeyboardEventData {  // IOHIDKeyboardEventData, 32 bytes
   uint32_t size, type, options;
@@ -4451,7 +4506,7 @@ static_assert(sizeof(HidOrientationEventData) == 36);
 // Which way up the phone is held, as UIDeviceOrientation numbers it (1 portrait .. 6 face
 // down): locationd takes usage 100 + it. The AOP's time of the sample comes in a child, a
 // vendor-defined event (Apple's page 0xFF15, usage 2, a u64): locationd skips an orientation
-// whose time is not after the last one's. Each event of a queue entry has its own header.
+// whose time is not after the last one's. hid_enqueue strips the child header on iOS 18.
 void orientation_from_host(HidService& d, uint32_t orientation, uint64_t time_ns) {
   if (orientation < 1 || orientation > 6) return;
   struct {
@@ -5078,7 +5133,7 @@ void reset_hid_after_fork() {
   g_trackpad = {};
 }
 
-// IOHIDEventCreateWithBytesInternal reads doubles and a header per child,
+// On newer guests IOHIDEventCreateWithBytesInternal reads doubles and a header per child,
 // unlike IOHIDEventCreateData's compact external format.
 void pointer_event(HidService& d, uint32_t previous, uint32_t buttons, double x, double y, uint64_t timestamp) {
   struct {
@@ -6793,9 +6848,28 @@ bool serve(Kobj kind, const Request& rq, ReplySpec& out) {
         options = rd.u32();
       }
       Value snapshot;
-      const Value* v = node_properties(node, snapshot, &object_generation,
-                                       nm == "PerformanceStatistics")
-                           .get(nm.c_str());
+      const Value& props = node_properties(node, snapshot, &object_generation,
+                                           nm == "PerformanceStatistics");
+      const Value* v = props.get(nm.c_str());
+      Value synthetic;
+      if (!v && nm == "IORegistryEntryPropertyKeys") {
+        // XNU's IORegistryEntry::copyProperty synthesizes an OSArray of property names for
+        // kIORegistryEntryPropertyKeysKey. iOS 18's MobileGestalt queries it on IODeviceTree:/chosen
+        // before reading fuse status keys (CertificateProductionStatus, EffectiveProductionStatusAp,
+        // etc.); without it mobileactivationd sees the device as Unactivated and SpringBoard stays
+        // stuck in Setup on the Apple logo.
+        synthetic.t = Value::kArray;
+        if (props.t == Value::kDict) {
+          synthetic.arr.reserve(props.dict.size());
+          for (const auto& kv : props.dict) {
+            Value s;
+            s.t = Value::kString;
+            s.s = kv.first;
+            synthetic.arr.push_back(std::move(s));
+          }
+        }
+        v = &synthetic;
+      }
       if (options & 2) {
         for (int c = g_nodes[node].parent; c >= 0 && !v; c = g_nodes[c].parent)
           v = node_properties(c, snapshot, nullptr, nm == "PerformanceStatistics").get(nm.c_str());

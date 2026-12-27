@@ -336,6 +336,16 @@ var duoFills = map[string][]byte{
 	"board-id":                u32(0x0E),
 }
 
+// And for an iPhone XR's (N841AP). Its panel is @2x (doubleScaleAdded).
+var xrFills = map[string][]byte{
+	"serial-number":           []byte("F2LXJ0NNN841\x00"),
+	"mlb-serial-number":       []byte("C07N8410000000AB\x00"),
+	"model-number":            []byte("MRY42\x00"),
+	"regulatory-model-number": []byte("A1984\x00"),
+	"chip-id":                 u32(0x8020),
+	"board-id":                u32(0x0C),
+}
+
 var deviceFills map[string][]byte
 var deviceAdded map[string][]kv
 
@@ -490,6 +500,11 @@ func buildRegistryWithIdentity(dt *dtNode, camera bool, devID *deviceIdentity) *
 	}
 	if cstr(m) == duoDevice {
 		deviceFills = duoFills
+	}
+	kernelVersion := "Darwin Kernel Version 27.2.0"
+	if cstr(m) == xrDevice {
+		deviceFills, deviceAdded = xrFills, doubleScaleAdded()
+		kernelVersion = "Darwin Kernel Version 24.6.0"
 	}
 	// This installation's own identity, over the device's fills (applyIdentityFills copies them).
 	if devID != nil {
@@ -777,7 +792,7 @@ func buildRegistryWithIdentity(dt *dtNode, camera bool, devID *deviceIdentity) *
 			{"IOPolledInterface", vStr("")}},
 		children: services}
 	return &regNode{name: "Root", class: "IORegistryEntry", chain: []string{"IORegistryEntry", "OSObject"}, planes: 3,
-		id: 0x100000100 - 1, props: vDict{{"IOKitBuildVersion", vStr("Darwin Kernel Version 27.2.0")},
+		id: 0x100000100 - 1, props: vDict{{"IOKitBuildVersion", vStr(kernelVersion)},
 			{"OSKernelCPUType", vU32(0x0100000C)}, {"OSKernelCPUSubtype", vU32(2)},
 			{"IORegistryPlanes", vDict{{"IOService", vStr("IOService")}, {"IODeviceTree", vStr("IODeviceTree")}}}},
 		children: []*regNode{platform, tree}}
@@ -908,12 +923,23 @@ func backlightService(node *regNode, id *ids) *regNode {
 		return vDict{{"min", vNum(min)}, {"max", vNum(max)}, {"value", vNum(v)}}
 	}
 	milli := func(f uint64) uint64 { return f * 1000 >> 16 }
+	// The panel's currents. iOS 18's CoreBrightness takes each for a number without asking
+	// whether it is there, and backboardd ends as it starts where one is not. 27's reads none.
+	maxCurrent, midCurrent := fixed("calibratedMaxCurrent"), fixed("calibratedMidCurrent")
+	if maxCurrent == 0 {
+		maxCurrent = most
+	}
+	if midCurrent == 0 {
+		midCurrent = mid
+	}
 	return service("AppleARMBacklight", "AppleARMBacklight", base, vDict{
 		{"IOProviderClass", vStr("AppleARMIODevice")}, {"backlight-control", vBool(true)},
 		{"IODisplayParameters", vDict{{"brightness", level(0, 0x10000, 0x8000)},
 			{"BrightnessMilliNits", level(milli(least), milli(most), milli(mid))},
 			{"BrightnessMicroAmps", level(0, milli(fixed("calibratedMaxCurrent")), milli(fixed("calibratedMidCurrent")))}}},
-		{"backlight-calibration-parameters", vDict{{"lMaxProduct", vNum(most)}, {"lMidProduct", vNum(mid)},
+		{"backlight-calibration-parameters", vDict{{"current-for-max-backlight", vNum(maxCurrent)},
+			{"current-for-mid-backlight", vNum(midCurrent)}, {"hardware-max-current-limit", vNum(maxCurrent)},
+			{"lMaxProduct", vNum(most)}, {"lMidProduct", vNum(mid)},
 			{"lMinProduct", vNum(least)}, {"lMaxPanel", vNum(most)}, {"lMidPanel", vNum(mid)},
 			{"lMinPanel", vNum(least)}, {"milliAmps2NitsScaleFactor", vNum(1 << 16)}}}}, id)
 }
@@ -1210,6 +1236,8 @@ func stampFor(dt *dtNode) string {
 		return "tv-3\n"
 	} else if cstr(m) == duoDevice {
 		return duoRegistryVersion
+	} else if cstr(m) == xrDevice {
+		return "xr-1\n"
 	}
 	return registryVersion
 }

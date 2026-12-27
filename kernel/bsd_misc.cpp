@@ -185,8 +185,12 @@ PersonaTable* personas() {
     if (g_personas->n == 0 && !identity::tv()) {
       // usermanagerd derives uid 501's personal persona unique string as this UUID and skips
       // kpersona_palloc when id 1000 already exists; containermanagerd validates queries by it.
+      // iOS 18 keeps one of its own instead (Accounts' persona.cache): under another name at the
+      // next boot containermanagerd refuses FileProvider's app group queries (INVALID_PERSONA).
+      char personal[37];
+      const bool kept = identity::ios18() && device_id::mobile_persona_uuid(personal);
       persona_fill(g_personas->info[0], 1000, 5 /*PERSONA_DEFAULT*/, 501,
-                   "FEEDEEEE-DDDD-CCCC-BBBB-0000000001F5");
+                   kept ? personal : "FEEDEEEE-DDDD-CCCC-BBBB-0000000001F5");
       persona_fill(g_personas->info[1], 1001, 6 /*PERSONA_SYSTEM_PROXY*/, 0, "systemproxy");
       g_personas->n = 2;
       g_personas->next_id = 2;

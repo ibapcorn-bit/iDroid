@@ -52,5 +52,11 @@ bool mac();
 // Whether the root's system is iOS, a phone's or an iPad's (iPadOS): what the two have in
 // common and a watch's has not (launchd's personas).
 bool ios();
+// The major version of the root's system: 18 for iOS 18.7.13, 27 for 27.2.1.
+unsigned os_major();
+// Whether it is iOS 18, some of whose interfaces to the kernel are not 27's.
+bool ios18();
+// hw.cpufamily of the root's iPhone or iPad: the A12's for an iPhone XR, else the A15's.
+uint32_t cpu_family();
 
 }  // namespace idroid::identity

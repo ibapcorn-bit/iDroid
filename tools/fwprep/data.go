@@ -493,10 +493,13 @@ func stageSystemApps(root string) error {
 	}
 
 	for name := range prunedPosterApps {
-		src := filepath.Join(apps, name)
-		if _, err := os.Lstat(src); err == nil {
-			if err := moveReplace(src, filepath.Join(pruned, name)); err != nil {
-				return err
+		// iOS 18 has some of them in CoreServices.
+		for _, dir := range []string{apps, filepath.Join(root, "System/Library/CoreServices")} {
+			src := filepath.Join(dir, name)
+			if _, err := os.Lstat(src); err == nil {
+				if err := moveReplace(src, filepath.Join(pruned, name)); err != nil {
+					return err
+				}
 			}
 		}
 	}

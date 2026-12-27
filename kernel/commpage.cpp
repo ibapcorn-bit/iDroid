@@ -15,6 +15,7 @@
 #include <initializer_list>
 
 #include "commpage.h"
+#include "identity.h"
 #include "cpu_topo.h"
 #include "log.h"
 #include "signals.h"
@@ -182,7 +183,7 @@ void install() {
     put<uint8_t>(p, 0x036, static_cast<uint8_t>(ncpu));
     put<uint8_t>(p, 0x037, 14);                        // kernel page shift
     put<uint64_t>(p, 0x038, mem);
-    put<uint32_t>(p, 0x080, 0xda33d83d);               // CPUFAMILY_ARM_BLIZZARD_AVALANCHE (A15)
+    put<uint32_t>(p, 0x080, identity::cpu_family());   // CPUFAMILY_ARM_* (hw.cpufamily)
     put<uint32_t>(p, 0x084, 0);                        // dev firmware: no
     cpu_topo::fill_cpu_to_cluster(topo, p + 0x200, 256);  // _COMM_PAGE_CPU_TO_CLUSTER
   }

@@ -11,9 +11,9 @@ import java.nio.file.Files;
 
 /**
  * Each device has its own firmware. tools/fwprep/install.go lists the downloadable ones.
- * The iPhone uses files/ itself. iPhone Duo, Apple Watch, iPad, Mac, Apple TV and HomeView use
- * files/duo/, files/watch/, files/pad/, files/mac/, files/tv/ and files/homeview/. The welcome
- * screen or Settings selects one device at a time and records its model in files/device, absent
+ * The iPhone uses files/ itself. iPhone Duo, iPhone XR, Apple Watch, iPad, Mac, Apple TV and
+ * HomeView use files/duo/, files/xr/, files/watch/, files/pad/, files/mac/, files/tv/ and
+ * files/homeview/. The welcome screen or Settings selects one device at a time and records its model in files/device, absent
  * for the phone.
  */
 enum Device {
@@ -45,6 +45,20 @@ enum Device {
             new long[] {74466L, 2415919104L, 9529458688L},
             new long[] {16_500_000_000L, 6_400_000_000L, 10_000_000L, 10_000_000L, 300_000_000L},
             55_000_000_000L, 1398f / 2034f, 1398),
+    /**
+     * iPhone XR (N841AP, T8020): iOS 18.7.13, the last iOS it has, after pnutowo's port
+     * (github.com/pnutowo/iDroid-ios18). Its camera and the packages of the newer iPhones'
+     * systems are left out.
+     */
+    XR("iPhone11,8", "iPhone XR", "iPhone", "iOS", "18.7.13", "22H401", "xr",
+            "https://updates.cdn-apple.com/2026WinterFCS/51681690-e863-4114-baca-7e373222f6c2/"
+                    + "iPhone11,8_18.7.13_22H401_Restore.ipsw",
+            8683862315L,
+            new String[] {"Firmware/all_flash/DeviceTree.n841ap.im4p", "094-32062-048.dmg.aea", "094-31934-048.dmg.aea"},
+            // The tree's size is as the ZIP stores it. fwprep checks its 37026 bytes after inflation.
+            new long[] {37026L, 1677721600L, 6576668672L},
+            new long[] {11_000_000_000L, 5_000_000_000L, 10_000_000L, 10_000_000L, 300_000_000L},
+            35_000_000_000L, 828f / 1792f, 828),
     /** Apple Watch Series 9, 41 mm. Its firmware has no OS cryptex: the shared cache is on the System volume. */
     WATCH("Watch7,1", "Apple Watch Series 9", "Apple Watch", "watchOS", "27.2", "24S118", "watch",
             "https://updates.cdn-apple.com/2026FallFCS/fullrestores/142-48899/8300757E-0764-4393-ACB8-F3B486BF7D19/"
@@ -166,11 +180,16 @@ enum Device {
      * of the App Store's kind, and room for iDroid's own daemons, which are built for it.
      */
     boolean ios() {
-        return this == PHONE || this == PAD || this == DUO;
+        return this == PHONE || this == PAD || this == DUO || this == XR;
     }
 
     /** Whether the device is an iPhone: the phone's own controls (quick actions, picture in picture). */
     boolean iphone() {
+        return this == PHONE || this == DUO || this == XR;
+    }
+
+    /** Whether the rootless packages (PackageBootstrap) are for this device's system: iOS 27's iPhones. */
+    boolean packages() {
         return this == PHONE || this == DUO;
     }
 
@@ -219,7 +238,7 @@ enum Device {
      * from the nearest to it to the furthest.
      */
     static Device[] listed() {
-        return new Device[] {PHONE, DUO, PAD, MAC, WATCH, TV, HOMEVIEW};
+        return new Device[] {PHONE, DUO, XR, PAD, MAC, WATCH, TV, HOMEVIEW};
     }
 
     /** Whether this device's firmware is installed (Kernel.hasFirmware, for any device; makes no directory). */

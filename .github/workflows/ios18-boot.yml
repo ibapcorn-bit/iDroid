@@ -1,0 +1,105 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Boots iOS 18 (iPhone XR) on an arm64 Linux runner (drawn by the CPU), and keeps ikernel's
+# log and pictures of the panel. Nothing of the firmware is kept.
+name: iOS 18 boot
+
+on:
+  push:
+    branches: [iphone-duo]
+    paths: ['kernel/**', 'tools/fwprep/**', '.github/workflows/ios18-boot.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios18-boot-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NDK_VERSION: 29.0.14206865
+  IPSW_URL: https://updates.cdn-apple.com/2026WinterFCS/51681690-e863-4114-baca-7e373222f6c2/iPhone11,8_18.7.13_22H401_Restore.ipsw
+
+jobs:
+  ikernel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: NDK
+        run: |
+          NDK="$ANDROID_HOME/ndk/$NDK_VERSION"
+          [ -d "$NDK" ] || yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" >/dev/null
+          echo "ANDROID_NDK=$NDK" >> "$GITHUB_ENV"
+          command -v ninja >/dev/null || { sudo apt-get update -q && sudo apt-get install -y -q ninja-build; }
+      - run: scripts/build.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ikernel
+          path: build/android/ikernel
+          retention-days: 3
+
+  boot:
+    needs: ikernel
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: tools/fwprep/go.mod
+          cache-dependency-path: tools/fwprep/go.sum
+      - uses: actions/download-artifact@v8
+        with:
+          name: ikernel
+          path: build/android
+      - name: fwprep
+        run: |
+          chmod 755 build/android/ikernel
+          scripts/build-fwprep.sh host
+      - name: IPSW
+        run: |
+          command -v aria2c >/dev/null || { sudo apt-get update -q && sudo apt-get install -y -q aria2; }
+          mkdir -p work/local
+          aria2c -x 8 -s 8 -k 16M --file-allocation=none --max-tries=5 --retry-wait=3 \
+            --console-log-level=warn --summary-interval=0 -d work/local -o fw.ipsw "$IPSW_URL"
+          unzip -v work/local/fw.ipsw | grep -E 'n841ap.im4p|094-3'
+      - name: Install
+        run: |
+          set -o pipefail
+          build/host/fwprep install -local-ipsw -device 'iPhone11,8' -firmware "$PWD/work/local/firmware" \
+            -root "$PWD/work/local/root" -ikernel "$PWD/build/android/ikernel" \
+            < work/local/fw.ipsw 2>&1 | grep -v '^progress ' | tail -60
+          rm -f work/local/fw.ipsw
+          cat work/local/root/System/Library/Caches/idroid/identity
+      - name: Boot
+        run: |
+          mkdir -p out
+          uname -r; free -g; nproc
+          (cd work/local && exec "$GITHUB_WORKSPACE/build/android/ikernel" --root "$PWD/root" --log trap,missing \
+            --only SpringBoard,backboardd,PosterBoard --guest-env OS_ACTIVITY_DT_MODE=1 \
+            --panel-port 27042 --refresh 30 /sbin/launchd) 2>&1 \
+            | grep -a --line-buffered -vE '^\[[0-9]+\] |^ +(strings:|enqueue |getattrlist |kev )|^IOKit ' > out/ikernel.log &
+          pid=$!
+          for i in $(seq 1 16); do
+            sleep 30
+            timeout 25 python3 tools/panel.py wake shot "out/$(printf '%02d' "$i").png" > "out/panel.txt" 2>&1 || true
+            echo "$((i * 30)) s: $(wc -l < out/ikernel.log) lines, $(pgrep -c ikernel || true) processes, $(ls out/*.png 2>/dev/null | wc -l) pictures"
+            if [ "$i" = 8 ] || [ "$i" = 14 ]; then
+              ps -eo pid,ppid,time,stat,args --sort=-time | head -250 > "out/ps-$i.txt"
+              # Every thread's stack of the processes the Home Screen waits for (signal 30).
+              for q in $(ps -eo pid,args | grep -E 'SpringBoard|backboardd|PosterBoard' | grep -v grep | awk '{print $1}'); do kill -30 "$q" || true; done
+              sleep 8
+            fi
+            kill -0 $pid 2>/dev/null || { echo "ikernel ended"; break; }
+          done
+          pkill -9 ikernel || true
+          head -c 200000000 out/ikernel.log > out/log && mv out/log out/ikernel.log
+          echo ---; head -60 out/ikernel.log | cut -c1-300; echo ...; tail -60 out/ikernel.log | cut -c1-300
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ios18-boot
+          path: out
+          retention-days: 7

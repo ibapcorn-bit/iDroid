@@ -172,7 +172,7 @@ final class Kernel {
         // Before the options below are taken out: any kernel option makes this a custom boot.
         boolean customArgs = !extra.isEmpty();
         BootStats.CarPlayMode carPlay = BootStats.takeCarPlay(extra);
-        if (!device.iphone()) extra = BootStats.withoutPhonePackageFlags(extra);
+        if (!device.packages()) extra = BootStats.withoutPhonePackageFlags(extra);
         java.util.List<String> decoders = takeDecoderOptions(extra, device == Device.MAC);
         String customSerial = serial(c);
         String bootSerial = resolveBootSerial(defaultSerial(c), customSerial, extra);
@@ -220,8 +220,9 @@ final class Kernel {
         // Read once so a change during startup takes effect on the next boot.
         File root = new File(home, "root");
         android.content.SharedPreferences panelPrefs = c.getSharedPreferences("panel", Context.MODE_PRIVATE);
-        boolean camera = device != Device.PHONE || !safe && panelPrefs.getBoolean(CameraLink.ENABLED, true);
-        boolean packagesSetting = !safe && device.iphone()
+        boolean camera = device == Device.PHONE
+                ? !safe && panelPrefs.getBoolean(CameraLink.ENABLED, true) : device != Device.XR;
+        boolean packagesSetting = !safe && device.packages()
                 && panelPrefs.getBoolean(PackageBootstrap.ENABLED + device.model, false);
         PhoneDisplay display = null, lighter = null;
         String macPanelSpec = null;

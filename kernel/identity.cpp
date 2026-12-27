@@ -30,6 +30,7 @@ void apply(const char* k, const char* v) {
   if (!strcmp(k, "machine")) {
     set(g_id.machine, sizeof g_id.machine, v);
     set(g_root_machine, sizeof g_root_machine, v);
+    if (!strcmp(v, "iPhone11,8")) g_scale = 2;  // an iPhone XR's 828 x 1792 panel is @2x
   }
   else if (!strcmp(k, "board")) set(g_id.board, sizeof g_id.board, v);
   else if (!strcmp(k, "target_type")) set(g_id.target_type, sizeof g_id.target_type, v);
@@ -76,7 +77,10 @@ const Identity& get() {
   return g_id;
 }
 
-unsigned display_scale() { return g_scale; }
+unsigned display_scale() {
+  get();
+  return g_scale;
+}
 
 bool configure_device_model(const char* model) {
   if (!model || !ios()) return false;
@@ -183,5 +187,11 @@ bool watch() { get(); return strncmp(g_root_machine, "Watch", 5) == 0; }
 bool mac() { get(); return strncmp(g_root_machine, "Mac", 3) == 0; }
 
 bool ios() { return phone() || strncmp(g_root_machine, "iPad", 4) == 0; }
+unsigned os_major() { return static_cast<unsigned>(atoi(get().os_version)); }
+bool ios18() { return ios() && os_major() == 18; }
+uint32_t cpu_family() {
+  get();
+  return strcmp(g_root_machine, "iPhone11,8") ? 0xda33d83du /* BLIZZARD_AVALANCHE */ : 0x07d34b9fu /* VORTEX_TEMPEST */;
+}
 
 }  // namespace idroid::identity

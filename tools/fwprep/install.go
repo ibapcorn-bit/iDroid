@@ -59,6 +59,7 @@ const (
 	macDevice   = "MacBookAir10,1"
 	tvDevice    = "AppleTV14,1"
 	duoDevice   = "iPhone19,4"
+	xrDevice    = "iPhone11,8"
 )
 
 // The firmwares install knows, by device. Device.java lists the same IPSW members.
@@ -71,6 +72,8 @@ var firmwares = map[string]firmwareSet{
 	"iPad14,1": {11076975641, "141-10472-224.dmg.aea", 8053063680, "141-09336-234.dmg.aea", 2415919104, appCryptexImage, appCryptexSize, "DeviceTree.j310ap.im4p", 40079, "", 0},
 	// iPhone Duo (V68AP, T8160): iOS 27.2.1 (24B91034), its own build, laid out as the phone's.
 	duoDevice: {13445557143, "141-28898-100.dmg.aea", 9529458688, "141-28400-104.dmg.aea", 2415919104, "", 0, "DeviceTree.v68ap.im4p", 74522, "", 0},
+	// iPhone XR (N841AP, T8020): iOS 18.7.13 (22H401), laid out as the phone's.
+	xrDevice: {8683862315, "094-31934-048.dmg.aea", 6576668672, "094-32062-048.dmg.aea", 1677721600, "", 0, "DeviceTree.n841ap.im4p", 37026, "", 0},
 	// HomeView: 27.3 (24V669), laid out as the watch's.
 	"HomeAccessory17,1": {8534079936, "141-74088-081.dmg.aea", 7449083904, "", 0, "", 0, "DeviceTree.j490ap.im4p", 48817, "", 0},
 	// Apple TV 4K (3rd generation): tvOS 27.3 (24K312).

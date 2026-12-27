@@ -116,6 +116,8 @@ var launchdDisabledLabels = []string{
 	"com.apple.mobile.softwareupdated",
 	"com.apple.DumpBasebandCrash",
 	"com.apple.terminusd",
+	// iOS 18's ends at once without a GNSS chip, again and again (27 has no such job).
+	"com.apple.gpsd",
 
 	// Pure telemetry, analytics, and diagnostic uploaders.
 	"com.apple.osanalytics.osanalyticshelper",

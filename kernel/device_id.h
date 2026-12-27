@@ -47,6 +47,8 @@ bool active();
 bool read_failed();
 
 const Data& get();
+// The mobile account's personalPersonaUID, where iOS 18's Accounts has kept one.
+bool mobile_persona_uuid(char (&out)[37]);
 const char* serial(bool is_mac = false, bool is_pad = false);
 const char* mlb();
 const char* uuid_str(bool is_mac = false);
