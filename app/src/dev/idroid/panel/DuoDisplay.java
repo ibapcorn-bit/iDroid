@@ -34,6 +34,20 @@ final class DuoDisplay {
         return DuoTurns.unfoldedScreen(shorter, (m.xdpi + m.ydpi) / 2f, density);
     }
 
+    /**
+     * Whether the Duo's pictures go to the GPU host's own display, as a phone's do: on a phone
+     * that does not fold. The host's window is the outer panel's size, and the host draws either
+     * panel's picture over the whole of it; the app's rectangle (PanelView.layoutScreen) has the
+     * panel's own shape, so it comes out right, and the inner panel's 2007 pixels are more than
+     * such a phone's screen has. A foldable's inner screen has them: its pictures come over the
+     * panel link, whole.
+     */
+    static boolean onHostDisplay(Context c) {
+        android.hardware.SensorManager m = c.getSystemService(android.hardware.SensorManager.class);
+        return android.os.Build.VERSION.SDK_INT < 30 || m == null
+                || m.getDefaultSensor(android.hardware.Sensor.TYPE_HINGE_ANGLE) == null;
+    }
+
     // The screen the phone was shaken on (DuoShake), which shows the other panel than its own
     // until it is shaken again or Android moves to the other screen: 0 none, 1 folded, 2 unfolded.
     private static volatile int shakenOn;

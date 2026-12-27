@@ -259,9 +259,9 @@ final class Gpu {
                         Collections.addAll(cmd, "--mode", panel[0] + "x" + panel[1]);
                 }
                 // The Duo's two panels differ in size, and the host's display has one window, of
-                // the first one's (--mode): its pictures come over the panel link instead, which
-                // shows the panel of the screen in use (kernel/iokit.cpp's present).
-                if (a.probe != Probe.SERVICES && device != Device.DUO)
+                // the first one's (--mode): on a foldable its pictures come over the panel link
+                // instead, which shows the panel of the screen in use (kernel/iokit.cpp's present).
+                if (a.probe != Probe.SERVICES && (device != Device.DUO || DuoDisplay.onHostDisplay(c)))
                     Collections.addAll(cmd, "--display", libs + "/libidroidrelay.so");
                 String socket = newSocket(false);
                 cmd.add(socket);
@@ -870,8 +870,8 @@ final class Gpu {
 
         static RefreshMode current(Context c) {
             String saved = WatchSettings.string(c, PREF, null);
-            // An iPhone Duo's pictures come over the panel link, which tells iOS nothing of when each
-            // was on the glass: 60 Hz is steadier there unless a person asks for more.
+            // An iPhone Duo's iOS is told nothing of when each picture was on the glass
+            // (frame_info_told in kernel/iokit.cpp): 60 Hz is steadier unless a person asks for more.
             if (saved == null)
                 return WatchSettings.flag(c, LEGACY_CAP_60, false) || Device.current(c) == Device.DUO ? HZ60 : AUTO;
             try { return valueOf(saved); }

@@ -958,6 +958,17 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
                 hostSize = 0;
             }
         }
+        if (duo) {
+            // The host's pictures are its window's size, whichever panel they are of, and the
+            // link's last frame may be of the other panel: the shape is the shown panel's own.
+            hostSize = DisplayLink.frameSize();
+            if (panelWidth == 0 || hostSize != 0) {
+                int[] shown = DuoDisplay.shown(getContext());
+                panelWidth = shown[0];
+                panelHeight = shown[1];
+                aspect = (float) panelWidth / panelHeight;
+            }
+        }
         boolean rotated = (q & 1) != 0;
         int frameWidth = rotated ? panelHeight : panelWidth;
         int frameHeight = rotated ? panelWidth : panelHeight;
