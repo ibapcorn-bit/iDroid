@@ -544,6 +544,34 @@ void apply_cache_words(const char* host_dir, const char* file) {
   logf("ikernel: %d cache words applied (%s)", count, p);
 }
 
+// UIKit and SystemStatusUI have a status bar for each screen shape they know. An iPhone XR's
+// screen with a Dynamic Island (--dynamic-island) is none of them, and gets the fallback: a red bar
+// with a bug's number. In iOS 18.7.13's cache (22H401) the fallback becomes the bar of the iPhone
+// XR's own screen (Split828), which leaves the middle, where the island is, free. In this process's
+// copy of the pages, and only where the words are the firmware's. The sites are those of pnutowo's
+// port (github.com/pnutowo/iDroid-ios18).
+void fix_ios18_status_bar() {
+  static constexpr uint8_t kCache[16] = {
+      0xb8, 0xb7, 0x10, 0x58, 0xee, 0x5b, 0x31, 0xd4, 0xa4, 0x1e, 0x83, 0x6a, 0x7c, 0x5f, 0xd3, 0x8c};
+  if (memcmp(g_cache.uuid, kCache, sizeof kCache) != 0) return;
+  struct Site { const char* image; uint64_t addr; uint32_t before[2], after[2]; };
+  static const Site kSites[] = {
+      // _UIStatusBarGetVisualProviderClassForScreen: adrp x8; add x0, x8 (the class)
+      {"UIKitCore", 0x18670A524, {0xF0341928, 0x91182100}, {0xF03419E8, 0x9133C100}},
+      // _STUIStatusBarGetVisualProviderClassForScreen: adrp x8; ldr x0, [x8] becomes add x0, x8
+      {"SystemStatusUI", 0x1D87922F0, {0xD0081708, 0xF9428100}, {0xB00B0C48, 0x9127A100}},
+  };
+  for (const Site& s : kSites) {
+    if (!vm::range_in_guest(s.addr, sizeof s.before)) continue;
+    if (memcmp(reinterpret_cast<const void*>(s.addr), s.before, sizeof s.before) != 0) {
+      logf("ikernel: the status bar's fallback in %s is not the known one", s.image);
+      continue;
+    }
+    if (!vm::write_code(s.addr, s.after, sizeof s.after))
+      fatal("cache code at %#llx: %s", (unsigned long long)s.addr, strerror(errno));
+  }
+}
+
 // Every iPhone's counter runs at 24 MHz, and the firmware's audio libraries were built
 // knowing it: they turn mach_absolute_time() into seconds with a constant, 1/24000000, where
 // other code asks mach_timebase_info. Where the guest's clock has another rate (the host's
@@ -1275,6 +1303,7 @@ void map_shared_cache(const char* guest_dir) {
     apply_cache_words(host, "idroid-cpu");
   }
   if (identity::ios()) apply_cache_words(host, "idroid-always");
+  if (identity::ios18()) fix_ios18_status_bar();
   g_cache_cpu_apps = needs_cpu_apps();
   if (g_cache_cpu_apps) apply_cache_words(host, "idroid-cpu-apps");
   if (identity::phone()) set_counter_rate();
