@@ -53,13 +53,29 @@ var kernVersions = map[string]string{
 	"iPhone19,4": "Darwin Kernel Version 27.2.0: Tue Oct 13 23:50:12 PDT 2026; root:xnu-13432.52.2~7/RELEASE_ARM64_T8160",
 }
 
+// The same, by build, for the phone's firmwares of another iOS than ikernel's default.
+var kernVersionsByBuild = map[string]string{
+	"22G100": "Darwin Kernel Version 24.6.0: Tue Jul 15 21:54:59 PDT 2025; root:xnu-11417.140.69~16/RELEASE_ARM64_T8110",
+}
+
 // writeIdentity writes or removes the identity beside the registry in dir, which is
 // System/Library/Caches/idroid of a root (or of a directory with nothing else in it).
 func writeIdentity(dir string, dt *dtNode) error {
 	path := filepath.Join(dir, identityFile)
 	m, _ := dt.prop("model")
 	model := cstr(m)
-	if model == "" || model == phoneModel {
+	var sv struct {
+		ProductVersion      string
+		ProductBuildVersion string
+	}
+	root := filepath.Join(dir, "../../../..")
+	known := false
+	if b, err := os.ReadFile(filepath.Join(root, "System/Library/CoreServices/SystemVersion.plist")); err == nil {
+		_, err := plist.Unmarshal(b, &sv)
+		known = err == nil
+	}
+	_, older := kernVersionsByBuild[sv.ProductBuildVersion]
+	if model == "" || model == phoneModel && !older {
 		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
 			return err
 		}
@@ -80,15 +96,8 @@ func writeIdentity(dir string, dt *dtNode) error {
 	if strings.HasPrefix(model, "iPad") {
 		lines = append(lines, "hostname=iPad")
 	}
-	var sv struct {
-		ProductVersion      string
-		ProductBuildVersion string
-	}
-	root := filepath.Join(dir, "../../../..")
-	if b, err := os.ReadFile(filepath.Join(root, "System/Library/CoreServices/SystemVersion.plist")); err == nil {
-		if _, err := plist.Unmarshal(b, &sv); err == nil {
-			lines = append(lines, "os_version="+sv.ProductVersion, "os_build="+sv.ProductBuildVersion)
-		}
+	if known {
+		lines = append(lines, "os_version="+sv.ProductVersion, "os_build="+sv.ProductBuildVersion)
 	}
 	if p, ok := panels[model]; ok {
 		lines = append(lines, fmt.Sprintf("panel_width=%d", p[0]), fmt.Sprintf("panel_height=%d", p[1]),
@@ -98,6 +107,8 @@ func writeIdentity(dir string, dt *dtNode) error {
 		lines = append(lines, fmt.Sprintf("panel2_width=%d", p[0]), fmt.Sprintf("panel2_height=%d", p[1]))
 	}
 	if v, ok := kernVersions[model]; ok {
+		lines = append(lines, "kern_version="+v)
+	} else if v, ok := kernVersionsByBuild[sv.ProductBuildVersion]; ok {
 		lines = append(lines, "kern_version="+v)
 	}
 	if v, ok := cpuSubtypes[model]; ok {

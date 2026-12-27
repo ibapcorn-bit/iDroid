@@ -1075,6 +1075,8 @@ var patchesByCache = map[string][]codePatch{
 	"5d2c3c24243038ad87c8de1e45cab89c": watchCodePatches,
 	"c208f2eb29b03d9eba5645fd90e37b16": macCodePatches,
 	"fc6d6d5139133c879f9daff2afe3e936": duoCodePatches,
+	// iPhone14,7 on iOS 18.6.2 (22G100): none of 27.2.1's addresses hold there.
+	"e8c275c2b8ac307592b611fa15d0b5c3": nil,
 }
 
 // Caches whose own patches are CPU-only GPU disables that ikernel restores when a GPU is
