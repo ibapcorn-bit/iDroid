@@ -11,6 +11,8 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
+	"strconv"
 	"strings"
 	"syscall"
 
@@ -775,10 +777,39 @@ func isTV(root string) bool { return productName(root) == "Apple TVOS" }
 // isMac says whether the root's firmware is macOS (SystemVersion.plist's ProductName).
 func isMac(root string) bool { return productName(root) == "macOS" }
 
+// olderIOS is set for a phone's root of an iOS before 27 (noteSystem), whose system waits for
+// services that 27's does without.
+var olderIOS bool
+
+// What such a root keeps of launchdDisabledLabels. SpringBoard on iOS 18 asks CommCenter for the
+// carrier's locale on its main thread as it starts (SBTelephonyManager's _updateLocale), once a
+// second until it answers, and the Apple logo stays meanwhile. Without a baseband node launchd
+// loads the non-cellular job, which answers as a Wi-Fi-only device's.
+var olderIOSKeeps = map[string]bool{"com.apple.CommCenter": true, "com.apple.CommCenterMobileHelper": true}
+
+// noteSystem looks at the root's system version, for the calls that follow.
+func noteSystem(root string) {
+	olderIOS = false
+	var sv struct{ ProductName, ProductVersion string }
+	b, err := os.ReadFile(filepath.Join(root, "System/Library/CoreServices/SystemVersion.plist"))
+	if err != nil {
+		return
+	}
+	if _, err := plist.Unmarshal(b, &sv); err != nil || sv.ProductName != "iPhone OS" {
+		return
+	}
+	major, _, _ := strings.Cut(sv.ProductVersion, ".")
+	n, err := strconv.Atoi(major)
+	olderIOS = err == nil && n < 27
+}
+
 // disabledLabels are the labels disabled on the root's kind of device.
 func disabledLabels(watch bool) []string {
 	if !watch {
-		return launchdDisabledLabels
+		if !olderIOS {
+			return launchdDisabledLabels
+		}
+		return slices.DeleteFunc(slices.Clone(launchdDisabledLabels), func(l string) bool { return olderIOSKeeps[l] })
 	}
 	var out []string
 	for _, l := range launchdDisabledLabels {
@@ -1048,6 +1079,7 @@ func jobCmd(args []string) (result error) {
 	if *root == "" || fl.NArg() != 0 {
 		usage()
 	}
+	noteSystem(*root)
 	if *islandFill != "" && *islandFill != "yes" && *islandFill != "no" {
 		usage()
 	}

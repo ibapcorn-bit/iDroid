@@ -26,6 +26,7 @@ import (
 // computer): what the system has made since is kept, except where it says otherwise.
 // lockscreen leaves the phone's lock screen as the firmware has it.
 func prepareData(root, ikernel string, lockscreen bool, islandFill string) error {
+	noteSystem(root)
 	v := filepath.Join(root, "private/var")
 	devID, err := ensureDeviceIdentity(root)
 	if err != nil {

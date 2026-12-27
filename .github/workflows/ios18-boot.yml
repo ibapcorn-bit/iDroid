@@ -78,7 +78,7 @@ jobs:
           (cd work/local && exec "$GITHUB_WORKSPACE/build/android/ikernel" --root "$PWD/root" --log trap,missing \
             --only SpringBoard,backboardd,PosterBoard --guest-env OS_ACTIVITY_DT_MODE=1 \
             --panel-port 27042 --refresh 30 /sbin/launchd) 2>&1 \
-            | grep -a --line-buffered -vE '^(mach|bsd|  mach|  bsd|trap|\s*->)' > out/ikernel.log &
+            | grep -a --line-buffered -vE '^\[[0-9]+\] |^ +(strings:|enqueue |getattrlist |kev )|^IOKit ' > out/ikernel.log &
           pid=$!
           for i in $(seq 1 16); do
             sleep 30
