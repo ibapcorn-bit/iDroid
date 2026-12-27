@@ -908,12 +908,24 @@ func backlightService(node *regNode, id *ids) *regNode {
 		return vDict{{"min", vNum(min)}, {"max", vNum(max)}, {"value", vNum(v)}}
 	}
 	milli := func(f uint64) uint64 { return f * 1000 >> 16 }
+	// The panel's currents (16.16 mA). iOS 18's CoreBrightness takes each for a number without
+	// asking whether it is there, and backboardd ends at its start where one is not; 27's does not
+	// read them. Where the tree has none, nominal ones: nothing here is driven by them.
+	current := func(name string, nominal uint64) uint64 {
+		if v := fixed(name); v != 0 {
+			return v
+		}
+		return nominal << 16
+	}
+	maxCurrent, midCurrent := current("calibratedMaxCurrent", 20), current("calibratedMidCurrent", 10)
 	return service("AppleARMBacklight", "AppleARMBacklight", base, vDict{
 		{"IOProviderClass", vStr("AppleARMIODevice")}, {"backlight-control", vBool(true)},
 		{"IODisplayParameters", vDict{{"brightness", level(0, 0x10000, 0x8000)},
 			{"BrightnessMilliNits", level(milli(least), milli(most), milli(mid))},
 			{"BrightnessMicroAmps", level(0, milli(fixed("calibratedMaxCurrent")), milli(fixed("calibratedMidCurrent")))}}},
-		{"backlight-calibration-parameters", vDict{{"lMaxProduct", vNum(most)}, {"lMidProduct", vNum(mid)},
+		{"backlight-calibration-parameters", vDict{{"current-for-max-backlight", vNum(maxCurrent)},
+			{"current-for-mid-backlight", vNum(midCurrent)}, {"hardware-max-current-limit", vNum(maxCurrent)},
+			{"lMaxProduct", vNum(most)}, {"lMidProduct", vNum(mid)},
 			{"lMinProduct", vNum(least)}, {"lMaxPanel", vNum(most)}, {"lMidPanel", vNum(mid)},
 			{"lMinPanel", vNum(least)}, {"milliAmps2NitsScaleFactor", vNum(1 << 16)}}}}, id)
 }
