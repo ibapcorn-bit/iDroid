@@ -55,8 +55,8 @@ enum Device {
                     + "iPhone11,8_18.7.13_22H401_Restore.ipsw",
             8683862315L,
             new String[] {"Firmware/all_flash/DeviceTree.n841ap.im4p", "094-32062-048.dmg.aea", "094-31934-048.dmg.aea"},
-            // The tree's size is as the ZIP stores it. fwprep checks its 37026 bytes after inflation.
-            new long[] {37026L, 1677721600L, 6576668672L},
+            // The ZIP stores 37041 bytes for the tree. fwprep checks its 37026 bytes after inflation.
+            new long[] {37041L, 1677721600L, 6576668672L},
             new long[] {11_000_000_000L, 5_000_000_000L, 10_000_000L, 10_000_000L, 300_000_000L},
             35_000_000_000L, 828f / 1792f, 828),
     /** Apple Watch Series 9, 41 mm. Its firmware has no OS cryptex: the shared cache is on the System volume. */
