@@ -75,17 +75,25 @@ jobs:
         run: |
           mkdir -p out
           uname -r; free -g; nproc
-          (cd work/local && exec "$GITHUB_WORKSPACE/build/android/ikernel" --root "$PWD/root" --log missing \
-            --panel-port 27042 --refresh 30 /sbin/launchd) > out/ikernel.log 2>&1 &
+          (cd work/local && exec "$GITHUB_WORKSPACE/build/android/ikernel" --root "$PWD/root" --log trap,missing \
+            --only SpringBoard,backboardd,PosterBoard --guest-env OS_ACTIVITY_DT_MODE=1 \
+            --panel-port 27042 --refresh 30 /sbin/launchd) 2>&1 \
+            | grep -a --line-buffered -vE '^(mach|bsd|  mach|  bsd|trap|\s*->)' > out/ikernel.log &
           pid=$!
           for i in $(seq 1 16); do
             sleep 30
             timeout 25 python3 tools/panel.py wake shot "out/$(printf '%02d' "$i").png" > "out/panel.txt" 2>&1 || true
             echo "$((i * 30)) s: $(wc -l < out/ikernel.log) lines, $(pgrep -c ikernel || true) processes, $(ls out/*.png 2>/dev/null | wc -l) pictures"
+            if [ "$i" = 8 ] || [ "$i" = 14 ]; then
+              ps -eo pid,ppid,time,stat,args --sort=-time | head -250 > "out/ps-$i.txt"
+              # Every thread's stack of the processes the Home Screen waits for (signal 30).
+              for q in $(ps -eo pid,args | grep -E 'SpringBoard|backboardd|PosterBoard' | grep -v grep | awk '{print $1}'); do kill -30 "$q" || true; done
+              sleep 8
+            fi
             kill -0 $pid 2>/dev/null || { echo "ikernel ended"; break; }
           done
           pkill -9 ikernel || true
-          head -c 60000000 out/ikernel.log > out/log && mv out/log out/ikernel.log
+          head -c 200000000 out/ikernel.log > out/log && mv out/log out/ikernel.log
           echo ---; head -60 out/ikernel.log | cut -c1-300; echo ...; tail -60 out/ikernel.log | cut -c1-300
       - uses: actions/upload-artifact@v7
         if: always()
