@@ -932,7 +932,7 @@ public final class SettingsActivity extends Activity {
                     d.system + " " + d.version, "device system 系统 设备 切换 " + d.name + " " + d.system,
                     Page.DEVICE, R.drawable.ic_ui_home_device, grey));
         }
-        if (phone && current.installed(this)) {
+        if (current.iphone() && current.installed(this)) {
             indexSetting(R.string.safe_start,
                     "safe boot launch crash 安全启动 启动失败 崩溃", Page.DEVICE,
                     R.drawable.ic_ui_home_device, grey);
@@ -943,7 +943,7 @@ public final class SettingsActivity extends Activity {
         indexSetting(R.string.settings_download_connections,
                 "download connection firmware parallel 下载 连接数 固件 并行", Page.DEVICE,
                 R.drawable.ic_ui_home_device, grey);
-        boolean sileoVisible = phone;
+        boolean sileoVisible = current.iphone();
         if (sileoVisible) {
             indexSetting(R.string.settings_sileo,
                     "sileo jailbreak procursus dpkg apt rootless 越狱 插件 包管理", Page.DEVICE,
@@ -1467,8 +1467,8 @@ public final class SettingsActivity extends Activity {
             String detail = d.system + " " + d.version + (now ? " · " + getString(R.string.settings_device_current) : "");
             row(g, d.name, detail, v -> { if (!now) switchTo(d); });
         }
-        if ((current == Device.PHONE && current.installed(this)) || current == Device.WATCH) g = group(null);
-        if (current == Device.PHONE && current.installed(this))
+        if ((current.iphone() && current.installed(this)) || current == Device.WATCH) g = group(null);
+        if (current.iphone() && current.installed(this))
             row(g, getString(R.string.safe_start), getString(R.string.safe_detail), v -> safeStart());
         if (current == Device.WATCH) {
             // On a wrist by default: a watch on its charger shows Nightstand mode when left alone.
@@ -1490,7 +1490,7 @@ public final class SettingsActivity extends Activity {
                 FirmwareConnectionChooser.label(this, FirmwareConnectionChooser.get(this)),
                 R.string.settings_download_connections_help,
                 v -> FirmwareConnectionChooser.show(this, ui, this::render));
-        if (Device.current(this) == Device.PHONE) {
+        if (Device.current(this).iphone()) {
             android.content.SharedPreferences prefs = getSharedPreferences("panel", MODE_PRIVATE);
             String key = SileoBootstrap.ENABLED + Device.current(this).model;
             java.io.File home = Kernel.home(this);

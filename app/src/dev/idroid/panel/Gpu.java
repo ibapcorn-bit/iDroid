@@ -870,7 +870,10 @@ final class Gpu {
 
         static RefreshMode current(Context c) {
             String saved = WatchSettings.string(c, PREF, null);
-            if (saved == null) return WatchSettings.flag(c, LEGACY_CAP_60, false) ? HZ60 : AUTO;
+            // An iPhone Duo's pictures come over the panel link, which tells iOS nothing of when each
+            // was on the glass: 60 Hz is steadier there unless a person asks for more.
+            if (saved == null)
+                return WatchSettings.flag(c, LEGACY_CAP_60, false) || Device.current(c) == Device.DUO ? HZ60 : AUTO;
             try { return valueOf(saved); }
             catch (IllegalArgumentException e) { return AUTO; }
         }
