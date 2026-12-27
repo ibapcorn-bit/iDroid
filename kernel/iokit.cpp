@@ -1664,7 +1664,8 @@ void load() {
     };
     const gen::IslandPhone* model = &gen::kIslandPhones[0];
     for (const auto& m : gen::kIslandPhones)
-      if (distance(m) < distance(*model)) model = &m;
+      // iOS 18 knows neither the iPhone Air's screen nor the iPhone Duo's.
+      if (!(identity::ios18() && (m.subtype == 2736 || m.subtype == 2034)) && distance(m) < distance(*model)) model = &m;
     auto u32 = [](uint32_t v) {
       Value d;
       d.t = Value::kData;

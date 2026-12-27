@@ -249,7 +249,7 @@ final class Kernel {
         String islandOverride = device == Device.PHONE ? BootStats.dynamicIslandOverride(extra) : null;
         String islandMode = device == Device.PHONE
                 ? BootStats.resolveDynamicIslandMode(panelPrefs.getString(DYNAMIC_ISLAND, "off"), extra)
-                : "off";
+                : device == Device.XR && !safe && Gestalt.island(c, device) ? "always" : "off";
         boolean islandFill = "always".equals(islandMode);
         // Guest file staging, fwprep helpers, and locale sync touch different paths from gpu-host
         // startup; overlap them on a worker thread and join before reading camera/package state.
@@ -325,6 +325,10 @@ final class Kernel {
                 cmd.add("--dynamic-island");
                 cmd.add(islandMode);
             }
+        } else if (device == Device.XR && !"off".equals(islandMode)
+                && BootStats.dynamicIslandOverride(extra) == null) {
+            cmd.add("--dynamic-island");
+            cmd.add(islandMode);
         }
         if (cpuDisplay) {
             // Drawn on the CPU there are no GPU options, --refresh included: at most ikernel's

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
-    <string name="tendies_pick">Add a wallpaper (.tendies)</string>
+    <string name="tendies_pick">Nugget wallpaper (.tendies)</string>
     <string name="tendies_detail">Wallpapers made for Nugget or Pocket Poster. Find them in iOS under Add New Wallpaper, Collections.</string>
     <string name="tendies_adding">Adding the wallpaper…</string>
     <string name="tendies_added">Wallpapers added: %1$d</string>

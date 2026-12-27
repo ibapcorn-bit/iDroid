@@ -937,7 +937,9 @@ public final class SettingsActivity extends Activity {
             indexSetting(R.string.safe_start,
                     "safe boot launch crash 安全启动 启动失败 崩溃", Page.DEVICE,
                     R.drawable.ic_ui_home_device, grey);
-            indexSetting(R.string.gestalt_title, "mobilegestalt nugget hidden features tweak", Page.DEVICE,
+            indexSetting(R.string.gestalt_title, "mobilegestalt nugget hidden features tweak dynamic island", Page.DEVICE,
+                    R.drawable.ic_ui_home_device, grey);
+            indexSetting(R.string.tendies_pick, "nugget tendies wallpaper posterboard pocket poster", Page.DEVICE,
                     R.drawable.ic_ui_home_device, grey);
         }
         indexSetting(R.string.settings_serial,
@@ -1475,8 +1477,10 @@ public final class SettingsActivity extends Activity {
         if ((current.iphone() && current.installed(this)) || current == Device.WATCH) g = group(null);
         if (current.iphone() && current.installed(this))
             row(g, getString(R.string.safe_start), getString(R.string.safe_detail), v -> safeStart());
-        if (current.iphone() && current.installed(this))
+        if (current.iphone() && current.installed(this)) {
             row(g, getString(R.string.gestalt_title), Gestalt.summary(this, current), v -> chooseGestalt(current));
+            row(g, getString(R.string.tendies_pick), getString(R.string.tendies_detail), v -> Tendies.pick(this));
+        }
         if (current == Device.WATCH) {
             // On a wrist by default: a watch on its charger shows Nightstand mode when left alone.
             boolean on = BatteryLink.watchOnCharger(this);
@@ -1921,8 +1925,6 @@ public final class SettingsActivity extends Activity {
         if (current.ios()) {
             row(g, getString(R.string.share_install), getString(current == Device.PAD ? R.string.share_detail_pad : R.string.share_detail),
                     v -> Installer.manageHelper(this, current));
-            if (current.iphone() && current.installed(this))
-                row(g, getString(R.string.tendies_pick), getString(R.string.tendies_detail), v -> Tendies.pick(this));
             if (current.iphone())
                 row(g, getString(R.string.clip_title), getString(R.string.clip_detail), v -> GuestClipboard.menu(this));
             row(g, getString(R.string.folder_title), getString(R.string.folder_detail),
@@ -3284,6 +3286,13 @@ public final class SettingsActivity extends Activity {
                     boolean[] on = Gestalt.chosen(this, device);
                     LinearLayout list = new LinearLayout(this);
                     list.setOrientation(LinearLayout.VERTICAL);
+                    // An iPhone Duo has one of its own.
+                    android.widget.CheckBox island = new android.widget.CheckBox(this);
+                    island.setText(R.string.settings_dynamic_island);
+                    island.setTextColor(WHITE);
+                    island.setMinHeight(Math.round(48 * getResources().getDisplayMetrics().density));
+                    island.setChecked(Gestalt.island(this, device));
+                    if (device != Device.DUO) list.addView(island);
                     for (int i = 0; i < on.length; i++) {
                         final int index = i;
                         android.widget.CheckBox box = new android.widget.CheckBox(this);
@@ -3301,6 +3310,7 @@ public final class SettingsActivity extends Activity {
                             .setNegativeButton(android.R.string.cancel, null)
                             .setPositiveButton(android.R.string.ok, (d, w) -> {
                                 Gestalt.choose(this, device, on);
+                                if (device != Device.DUO) Gestalt.island(this, device, island.isChecked());
                                 render();
                             }).show();
                 }).show();

@@ -29,6 +29,23 @@ final class Gestalt {
             R.string.gestalt_pencil, R.string.gestalt_tap_to_wake, R.string.gestalt_no_parallax,
             R.string.gestalt_stage_manager};
 
+    private static final String ISLAND = "island_";
+
+    /**
+     * Whether the Dynamic Island is on. The kernel makes it, with the screen shape it needs
+     * (--dynamic-island), and an iPhone 14 has the display setting's modes of it: this is that setting.
+     */
+    static boolean island(Context c, Device d) {
+        return d == Device.PHONE ? !"off".equals(prefs(c).getString(Kernel.DYNAMIC_ISLAND, "off"))
+                : prefs(c).getBoolean(ISLAND + d.model, false);
+    }
+
+    static void island(Context c, Device d, boolean on) {
+        if (on == island(c, d)) return;  // an iPhone 14's mode stays the one chosen
+        if (d == Device.PHONE) prefs(c).edit().putString(Kernel.DYNAMIC_ISLAND, on ? "always" : "off").apply();
+        else prefs(c).edit().putBoolean(ISLAND + d.model, on).apply();
+    }
+
     private static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences("panel", Context.MODE_PRIVATE);
     }
@@ -55,6 +72,7 @@ final class Gestalt {
     static String summary(Context c, Device d) {
         boolean[] on = chosen(c, d);
         StringBuilder b = new StringBuilder();
+        if (d != Device.DUO && island(c, d)) b.append(c.getString(R.string.settings_dynamic_island));
         for (int i = 0; i < on.length; i++)
             if (on[i]) b.append(b.length() == 0 ? "" : ", ").append(c.getString(LABELS[i]));
         return b.length() == 0 ? c.getString(R.string.gestalt_none) : c.getString(R.string.gestalt_on, b);
