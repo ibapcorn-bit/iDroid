@@ -260,6 +260,7 @@ final class Kernel {
                     && panelPrefs.getBoolean(LockScreen.LOCK_PREF, false);
             GuestFiles.install(c, root, camera, packagesSetting, islandFill, lockScreen);
             syncAppliedSerial(home, bootSerial);
+            if (device.iphone()) Gestalt.apply(c, root, device, safe);
             if (device.ios()) Locales.apply(c, root);  // Android's languages, region, clock format
         };
         java.util.List<String> gpu;

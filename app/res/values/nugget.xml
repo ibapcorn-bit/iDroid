@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="tendies_pick">Add a wallpaper (.tendies)</string>
+    <string name="tendies_detail">Wallpapers made for Nugget or Pocket Poster. Find them in iOS under Add New Wallpaper, Collections.</string>
+    <string name="tendies_adding">Adding the wallpaper…</string>
+    <string name="tendies_added">Wallpapers added: %1$d</string>
+    <string name="tendies_restart">iOS shows them after it restarts. Unsaved work in iOS apps is lost.</string>
+    <string name="tendies_restart_now">Restart iOS</string>
+    <string name="tendies_later">Later</string>
+    <string name="tendies_failed">Could not add the wallpaper: %1$s</string>
+    <string name="gestalt_title">Hidden features (MobileGestalt)</string>
+    <string name="gestalt_none">Off</string>
+    <string name="gestalt_on">On: %1$s</string>
+    <string name="gestalt_warning">These show features of other iPhones. Some do nothing here, and some can break the screen. If iOS stops working, use Safe start: it leaves them out. They change at the next start of iOS.</string>
+    <string name="gestalt_continue">Choose features</string>
+    <string name="gestalt_boot_chime">Boot chime</string>
+    <string name="gestalt_charge_limit">Charge limit</string>
+    <string name="gestalt_crash_detection">Crash Detection setting</string>
+    <string name="gestalt_tap_to_wake">Tap to Wake</string>
+    <string name="gestalt_camera_control">Camera Control settings</string>
+    <string name="gestalt_action_button">Action Button settings</string>
+    <string name="gestalt_always_on">Always On Display</string>
+    <string name="gestalt_pencil">Apple Pencil settings</string>
+    <string name="gestalt_stage_manager">Stage Manager (can break the screen)</string>
+    <string name="gestalt_no_parallax">Turn off wallpaper parallax</string>
+</resources>

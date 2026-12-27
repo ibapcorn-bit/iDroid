@@ -309,6 +309,7 @@ public final class SettingsActivity extends Activity {
         super.onActivityResult(request, result, data);
         InstallActivity.picked(this, request, result, data);
         AndroidFolder.picked(this, request, result, data);
+        Tendies.picked(this, request, result, data);
     }
 
     @Override
@@ -936,6 +937,8 @@ public final class SettingsActivity extends Activity {
             indexSetting(R.string.safe_start,
                     "safe boot launch crash 安全启动 启动失败 崩溃", Page.DEVICE,
                     R.drawable.ic_ui_home_device, grey);
+            indexSetting(R.string.gestalt_title, "mobilegestalt nugget hidden features tweak", Page.DEVICE,
+                    R.drawable.ic_ui_home_device, grey);
         }
         indexSetting(R.string.settings_serial,
                 "serial number device id 序列号 设备标识", Page.DEVICE,
@@ -1472,6 +1475,8 @@ public final class SettingsActivity extends Activity {
         if ((current.iphone() && current.installed(this)) || current == Device.WATCH) g = group(null);
         if (current.iphone() && current.installed(this))
             row(g, getString(R.string.safe_start), getString(R.string.safe_detail), v -> safeStart());
+        if (current.iphone() && current.installed(this))
+            row(g, getString(R.string.gestalt_title), Gestalt.summary(this, current), v -> chooseGestalt(current));
         if (current == Device.WATCH) {
             // On a wrist by default: a watch on its charger shows Nightstand mode when left alone.
             boolean on = BatteryLink.watchOnCharger(this);
@@ -1916,6 +1921,8 @@ public final class SettingsActivity extends Activity {
         if (current.ios()) {
             row(g, getString(R.string.share_install), getString(current == Device.PAD ? R.string.share_detail_pad : R.string.share_detail),
                     v -> Installer.manageHelper(this, current));
+            if (current.iphone() && current.installed(this))
+                row(g, getString(R.string.tendies_pick), getString(R.string.tendies_detail), v -> Tendies.pick(this));
             if (current.iphone())
                 row(g, getString(R.string.clip_title), getString(R.string.clip_detail), v -> GuestClipboard.menu(this));
             row(g, getString(R.string.folder_title), getString(R.string.folder_detail),
@@ -3269,6 +3276,35 @@ public final class SettingsActivity extends Activity {
     }
 
     private boolean startingSafe;
+
+    private void chooseGestalt(Device device) {
+        Dialogs.builder(this).setTitle(R.string.gestalt_title).setMessage(R.string.gestalt_warning)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.gestalt_continue, (dialog, which) -> {
+                    boolean[] on = Gestalt.chosen(this, device);
+                    LinearLayout list = new LinearLayout(this);
+                    list.setOrientation(LinearLayout.VERTICAL);
+                    for (int i = 0; i < on.length; i++) {
+                        final int index = i;
+                        android.widget.CheckBox box = new android.widget.CheckBox(this);
+                        box.setText(Gestalt.LABELS[i]);
+                        box.setTextColor(WHITE);
+                        box.setMinHeight(Math.round(48 * getResources().getDisplayMetrics().density));
+                        box.setChecked(on[i]);
+                        box.setOnCheckedChangeListener((button, checked) -> on[index] = checked);
+                        list.addView(box);
+                    }
+                    android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+                    scroll.addView(list);
+                    Dialogs.builder(this).setTitle(R.string.gestalt_title)
+                            .setView(scroll)
+                            .setNegativeButton(android.R.string.cancel, null)
+                            .setPositiveButton(android.R.string.ok, (d, w) -> {
+                                Gestalt.choose(this, device, on);
+                                render();
+                            }).show();
+                }).show();
+    }
 
     private void safeStart() {
         if (startingSafe || deleting) return;

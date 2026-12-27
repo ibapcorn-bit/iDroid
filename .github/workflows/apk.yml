@@ -335,7 +335,7 @@ jobs:
       - name: APK
         id: apk
         env:
-          VERSION_NAME: '0.12.0-412-duo-ios18'   # a fork has no tags for git describe
+          VERSION_NAME: '0.12.0-413-duo-ios18'   # a fork has no tags for git describe
         run: |
           scripts/build-apk.sh | tee build/apk.log
           # Every part is in it: build-apk.sh only warns about a missing one.

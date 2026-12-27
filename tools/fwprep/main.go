@@ -16,6 +16,8 @@
 //	                                                         job cache (launchd.go)
 //	fwprep locale -root DIR [-locale L ...]                  Android's language, region,
 //	                                                         clock format, appearance (locale.go)
+//	fwprep wallpaper -root DIR FILE.tendies                  wallpapers for PosterBoard (wallpaper.go)
+//	fwprep gestalt -root DIR [-set FEATURE,...]              features MobileGestalt says the device has (gestalt.go)
 //	fwprep ls IMAGE.aea [PATH], extract, decrypt              looking into the images
 //	fwprep ota OTA.aea DEST [DEVICETREE]                     an OTA update's System volume (ota.go)
 //	fwprep tv-graphics WATCH.bundle TV.bundle                the watch's Metal client as tvOS's (tvgraphics.go)
@@ -69,6 +71,10 @@ func main() {
 		err = decryptCmd(os.Args[2:])
 	case "watch-timer":
 		err = watchTimerCmd()
+	case "wallpaper":
+		err = wallpaperCmd(os.Args[2:])
+	case "gestalt":
+		err = gestaltCmd(os.Args[2:])
 	case "job":
 		err = jobCmd(os.Args[2:])
 	case "locale":
