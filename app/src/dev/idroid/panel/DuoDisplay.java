@@ -34,9 +34,33 @@ final class DuoDisplay {
         return DuoTurns.unfoldedScreen(shorter, (m.xdpi + m.ydpi) / 2f, density);
     }
 
-    /** The panel iOS shows now: the inner one on the unfolded screen, the outer one on the folded. */
+    // The screen the phone was shaken on (DuoShake), which shows the other panel than its own
+    // until it is shaken again or Android moves to the other screen: 0 none, 1 folded, 2 unfolded.
+    private static volatile int shakenOn;
+
+    /** Has the screen in use show the other panel than it does now: the Duo unfolds, or folds. */
+    static void shake(Context c) {
+        boolean turned = shaken(c);
+        shakenOn = turned ? 0 : onUnfoldedScreen(c) ? 2 : 1;
+    }
+
+    /** Whether the screen in use shows the other panel than its own (shake). */
+    static boolean shaken(Context c) {
+        int on = shakenOn;
+        if (on == 0) return false;
+        if (on == (onUnfoldedScreen(c) ? 2 : 1)) return true;
+        shakenOn = 0;  // the phone itself was folded or unfolded: the panel is its screen's again
+        return false;
+    }
+
+    /** Whether iOS shows the inner panel now: on the unfolded screen, or on the folded one shaken. */
+    static boolean innerShown(Context c) {
+        return onUnfoldedScreen(c) != shaken(c);
+    }
+
+    /** The panel iOS shows now (innerShown). */
     static int[] shown(Context c) {
-        return onUnfoldedScreen(c) ? INNER : OUTER;
+        return innerShown(c) ? INNER : OUTER;
     }
 
     /**
@@ -58,7 +82,7 @@ final class DuoDisplay {
         }
         int book = DuoTurns.bookTurns(prefs.getFloat(UNFOLDED_WIDTH, 0f), prefs.getFloat(UNFOLDED_HEIGHT, 0f),
                 prefs.getFloat(FOLDED_LONG, 0f));
-        return DuoTurns.pictureTurns(screenTurns, unfolded, book);
+        return DuoTurns.pictureTurns(screenTurns, unfolded && innerShown(c), book);
     }
 
     /** Where the screens' sizes are noted (pictureTurns). */
@@ -84,6 +108,6 @@ final class DuoDisplay {
      * a quarter turn more with the inner panel shown, which is mounted so from the device.
      */
     static int deviceTurns(Context c, int pictureTurns) {
-        return onUnfoldedScreen(c) ? (pictureTurns + 1) & 3 : pictureTurns;
+        return innerShown(c) ? (pictureTurns + 1) & 3 : pictureTurns;
     }
 }

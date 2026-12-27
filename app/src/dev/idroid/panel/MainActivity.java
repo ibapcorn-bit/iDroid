@@ -34,6 +34,7 @@ public class MainActivity extends Activity {
     private final BluetoothPower bluetooth = new BluetoothPower(this);
     private MotionLink motionLink;
     private DuoHinge duoHinge;  // an iPhone Duo's: the foldable's own hinge
+    private DuoShake duoShake;  // and the shake that unfolds and folds it on any phone
     private AudioLink sound;
     private CameraLink camera;
     private HapticLink haptics;         // iOS's haptics, for this device's motor
@@ -1345,8 +1346,19 @@ public class MainActivity extends Activity {
 
     private void tellDuoHinge() {
         if (link == null) return;
-        boolean inner = DuoDisplay.onUnfoldedScreen(this);
-        link.hinge(duoHinge != null ? duoHinge.told(inner) : inner ? 180f : 0f, inner);
+        boolean inner = DuoDisplay.innerShown(this);
+        // Shaken to the other panel than the screen's own: open or shut, whatever the phone's hinge says.
+        boolean own = duoHinge != null && !DuoDisplay.shaken(this);
+        link.hinge(own ? duoHinge.told(inner) : inner ? 180f : 0f, inner);
+    }
+
+    /** The phone was shaken: an iPhone Duo unfolds to its inner panel, or folds to its outer one. */
+    private void duoShaken() {
+        if (link == null || panel == null || !resumed || isInPictureInPictureMode()) return;
+        panel.cancelTouches();
+        DuoDisplay.shake(this);
+        panel.syncRotation();
+        followDuoFold();
     }
 
     @Override
@@ -1434,6 +1446,10 @@ public class MainActivity extends Activity {
         syncGuestDisplay();
         syncDisplayRefreshRate();
         followDuoFold();
+        if (Device.current(this) == Device.DUO) {
+            if (duoShake == null) duoShake = new DuoShake(this, this::duoShaken);
+            duoShake.start();
+        }
         if (quickActions != null) quickActions.setActive(!isInPictureInPictureMode());
         if (mic != null) mic.focus(hasWindowFocus() && !isInPictureInPictureMode());
         if (mac && panel != null) panel.reloadMacPrefs();
@@ -1475,6 +1491,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         resumed = false;
+        if (duoShake != null) duoShake.stop();
         bluetooth.focus(false);
         returnKey.cancel();
         inputFocus(false);
