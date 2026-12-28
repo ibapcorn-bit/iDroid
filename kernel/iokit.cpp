@@ -76,6 +76,7 @@ bool g_adaptive_phase = false;
 bool g_dynamic_island = false;
 
 uint32_t g_panel2_width = 0;
+bool g_one_display = false;
 uint32_t g_panel2_height = 0;
 
 namespace {
@@ -2746,8 +2747,10 @@ FrameInfo g_frame_info;
 // Whether the display can tell when a swap was on the glass: where the GPU's host shows them.
 // Not with two built-in displays (an iPhone Duo's): the reports here are one queue, to one
 // client, of the swaps of the display shown, and those of the other one would go untold. Its
-// compositor's timer runs free there, as on a display that reports no timing.
-bool frame_info_told() { return gpu::has_host() && !gpu::kept_from_here() && !panel_width(1); }
+// compositor's timer runs free there, as on a display that reports no timing. The exception is a
+// non-folding phone (--one-display): it shows one Duo panel at a time, never both, so the swaps
+// reported are of the one on the glass, and timing is told as for any single-display phone.
+bool frame_info_told() { return gpu::has_host() && !gpu::kept_from_here() && (!panel_width(1) || g_one_display); }
 
 // Whether the host tells nothing of the swaps it shows (carry_frame_info).
 bool frame_info_untold() {

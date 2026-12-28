@@ -870,10 +870,13 @@ final class Gpu {
 
         static RefreshMode current(Context c) {
             String saved = WatchSettings.string(c, PREF, null);
-            // An iPhone Duo's iOS is told nothing of when each picture was on the glass
-            // (frame_info_told in kernel/iokit.cpp): 60 Hz is steadier unless a person asks for more.
+            // A folding Duo's iOS is told nothing of when each picture was on the glass (two panels,
+            // frame_info_told in kernel/iokit.cpp): 60 Hz is steadier there unless a person asks for
+            // more. A non-folding phone shows one panel and is told the times, so it runs free like
+            // the rest.
+            boolean foldingDuo = Device.current(c) == Device.DUO && !DuoDisplay.onHostDisplay(c);
             if (saved == null)
-                return WatchSettings.flag(c, LEGACY_CAP_60, false) || Device.current(c) == Device.DUO ? HZ60 : AUTO;
+                return WatchSettings.flag(c, LEGACY_CAP_60, false) || foldingDuo ? HZ60 : AUTO;
             try { return valueOf(saved); }
             catch (IllegalArgumentException e) { return AUTO; }
         }

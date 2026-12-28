@@ -330,6 +330,11 @@ final class Kernel {
             cmd.add("--dynamic-island");
             cmd.add(islandMode);
         }
+        if (device == Device.DUO && DuoDisplay.onHostDisplay(c) && !extra.contains("--one-display")) {
+            // One panel is ever on the glass here (the phone does not fold), so iOS can be told
+            // each frame's glass time (frame_info_told) and pace smoothly above 60 Hz.
+            cmd.add("--one-display");
+        }
         if (cpuDisplay) {
             // Drawn on the CPU there are no GPU options, --refresh included: at most ikernel's
             // default 60, whatever the screen allows, or Settings' refresh rate where lower.
