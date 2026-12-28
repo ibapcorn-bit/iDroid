@@ -30,6 +30,16 @@ final class Gestalt {
             R.string.gestalt_stage_manager};
 
     private static final String ISLAND = "island_";
+    private static final String BROKEN = "broken_";
+
+    /** The cracked-glass overlay (BrokenScreen): a gag, per device. */
+    static boolean brokenScreen(Context c, Device d) {
+        return prefs(c).getBoolean(BROKEN + d.model, false);
+    }
+
+    static void brokenScreen(Context c, Device d, boolean on) {
+        prefs(c).edit().putBoolean(BROKEN + d.model, on).apply();
+    }
 
     /**
      * Whether the Dynamic Island is on. The kernel makes it, with the screen shape it needs
@@ -73,6 +83,10 @@ final class Gestalt {
         boolean[] on = chosen(c, d);
         StringBuilder b = new StringBuilder();
         if (d != Device.DUO && island(c, d)) b.append(c.getString(R.string.settings_dynamic_island));
+        if (brokenScreen(c, d)) {
+            if (b.length() != 0) b.append(", ");
+            b.append(c.getString(R.string.gestalt_broken_summary));
+        }
         for (int i = 0; i < on.length; i++)
             if (on[i]) b.append(b.length() == 0 ? "" : ", ").append(c.getString(LABELS[i]));
         return b.length() == 0 ? c.getString(R.string.gestalt_none) : c.getString(R.string.gestalt_on, b);

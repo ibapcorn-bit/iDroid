@@ -937,7 +937,7 @@ public final class SettingsActivity extends Activity {
             indexSetting(R.string.safe_start,
                     "safe boot launch crash 安全启动 启动失败 崩溃", Page.DEVICE,
                     R.drawable.ic_ui_home_device, grey);
-            indexSetting(R.string.gestalt_title, "mobilegestalt nugget hidden features tweak dynamic island", Page.DEVICE,
+            indexSetting(R.string.gestalt_title, "mobilegestalt nugget hidden features tweak dynamic island broken screen prank", Page.DEVICE,
                     R.drawable.ic_ui_home_device, grey);
             indexSetting(R.string.tendies_pick, "nugget tendies wallpaper posterboard pocket poster", Page.DEVICE,
                     R.drawable.ic_ui_home_device, grey);
@@ -3304,6 +3304,12 @@ public final class SettingsActivity extends Activity {
                     island.setMinHeight(Math.round(48 * getResources().getDisplayMetrics().density));
                     island.setChecked(Gestalt.island(this, device));
                     if (device != Device.DUO) list.addView(island);
+                    android.widget.CheckBox broken = new android.widget.CheckBox(this);
+                    broken.setText(R.string.gestalt_broken_screen);
+                    broken.setTextColor(WHITE);
+                    broken.setMinHeight(Math.round(48 * getResources().getDisplayMetrics().density));
+                    broken.setChecked(Gestalt.brokenScreen(this, device));
+                    list.addView(broken);
                     for (int i = 0; i < on.length; i++) {
                         final int index = i;
                         android.widget.CheckBox box = new android.widget.CheckBox(this);
@@ -3322,6 +3328,7 @@ public final class SettingsActivity extends Activity {
                             .setPositiveButton(android.R.string.ok, (d, w) -> {
                                 Gestalt.choose(this, device, on);
                                 if (device != Device.DUO) Gestalt.island(this, device, island.isChecked());
+                                Gestalt.brokenScreen(this, device, broken.isChecked());
                                 render();
                             }).show();
                 }).show();

@@ -24,4 +24,6 @@
     <string name="gestalt_pencil">Apple Pencil settings</string>
     <string name="gestalt_stage_manager">Stage Manager (can break the screen)</string>
     <string name="gestalt_no_parallax">Turn off wallpaper parallax</string>
+    <string name="gestalt_broken_screen">Broken screen (prank)</string>
+    <string name="gestalt_broken_summary">Broken screen</string>
 </resources>
