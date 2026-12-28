@@ -953,6 +953,9 @@ public final class SettingsActivity extends Activity {
             indexSetting(R.string.settings_packages,
                     "irisin sileo cydia jailbreak procursus dpkg apt rootless 越狱 插件 包管理", Page.DEVICE,
                     R.drawable.ic_ui_home_device, grey);
+            indexSetting(R.string.swissknife_title,
+                    "swiss knife ipa customization tweak exploit toolbox 瑞士军刀 工具箱", Page.DEVICE,
+                    R.drawable.ic_ui_home_device, grey);
             java.io.File home = Kernel.home(this);
             boolean packagesThere = PackageBootstrap.isInstalled(new java.io.File(home, "root"))
                     || PackageDownload.ready(PackageDownload.dir(home));
@@ -1556,6 +1559,14 @@ public final class SettingsActivity extends Activity {
                                     }).show();
                         });
             }
+            if (Device.current(this).supportsIpa())
+                row(jbGroup, getString(R.string.swissknife_title), getString(R.string.swissknife_detail),
+                        v -> Dialogs.builder(this)
+                                .setTitle(R.string.swissknife_confirm)
+                                .setMessage(R.string.swissknife_warning)
+                                .setNegativeButton(android.R.string.cancel, null)
+                                .setPositiveButton(R.string.swissknife_pick, (dialog, which) -> InstallActivity.pick(this))
+                                .show());
             ui.footer(jbGroup, Device.current(this).words(getString(R.string.display_next_boot)));
         }
         boolean installed = false;

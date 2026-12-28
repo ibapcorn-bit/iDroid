@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="swissknife_title">Install Swiss Knife</string>
+    <string name="swissknife_detail">A third-party iOS customization toolbox (.ipa). Pick its file to install it like any app.</string>
+    <string name="swissknife_confirm">Install Swiss Knife?</string>
+    <string name="swissknife_warning">Swiss Knife is an outside app, not part of iDroid. Its jailbreak exploits (KFD, hotd0g, SparseRestore, DarkSword) target a real iPhone kernel and do nothing here, so they may just fail or crash iOS. The wallpaper and MobileGestalt parts duplicate what iDroid already does in Settings. Only install a build you trust, and never run it on a real iPhone that holds anything you care about.</string>
+    <string name="swissknife_pick">Pick the .ipa</string>
+</resources>
