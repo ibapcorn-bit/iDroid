@@ -94,7 +94,7 @@ final class GuestFiles {
         try {
             File fwprep = new File(c.getApplicationInfo().nativeLibraryDir, "libfwprep.so");
             PackageBootstrap.installOrRefresh(enablePackages ? PackageDownload.archive(fwprep, downloads) : null,
-                    root, enablePackages, GuestFiles::setGuestMode);
+                    root, enablePackages, device.version, GuestFiles::setGuestMode);
             if (PackageBootstrap.isInstalled(root)) PackageDownload.clear(downloads);
         } catch (IOException e) {
             Log.w(TAG, "cannot prepare rootless bootstrap", e);

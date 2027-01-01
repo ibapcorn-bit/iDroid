@@ -92,7 +92,15 @@ final class PackageBootstrap {
     }
 
     static void installOrRefresh(Archive archive, File root, boolean enabled) throws IOException {
-        installOrRefresh(archive, root, enabled, PackageBootstrap::setPosixMode);
+        installOrRefresh(archive, root, enabled, (String) null, PackageBootstrap::setPosixMode);
+    }
+
+    static void installOrRefresh(Archive archive, File root, boolean enabled, ModeSetter modes) throws IOException {
+        installOrRefresh(archive, root, enabled, null, modes);
+    }
+
+    static void installOrRefresh(Archive archive, File root, boolean enabled, String firmware) throws IOException {
+        installOrRefresh(archive, root, enabled, firmware, PackageBootstrap::setPosixMode);
     }
 
     /**
@@ -101,7 +109,7 @@ final class PackageBootstrap {
      * managed runtime shims when the bootstrap is already installed, so that packages and
      * repositories the user removed, Irisin among them, are never restored on upgrade.
      */
-    static void installOrRefresh(Archive archive, File root, boolean enabled, ModeSetter modes)
+    static void installOrRefresh(Archive archive, File root, boolean enabled, String firmware, ModeSetter modes)
             throws IOException {
         if (!enabled) return;
         File jb = new File(root, "private/var/jb");
@@ -120,7 +128,7 @@ final class PackageBootstrap {
             }
         }
 
-        refreshManagedRuntime(root, jb, modes);
+        refreshManagedRuntime(root, jb, firmware, modes);
         if (!initialized) Files.createFile(installed(root).toPath());
     }
 
@@ -140,7 +148,7 @@ final class PackageBootstrap {
         });
     }
 
-    static void refreshManagedRuntime(File root, File jb, ModeSetter modes) throws IOException {
+    static void refreshManagedRuntime(File root, File jb, String firmware, ModeSetter modes) throws IOException {
         if (!jb.isDirectory()) return;
         String[] rootOwnedDirs = {
             "var/lib/apt",
@@ -168,7 +176,7 @@ final class PackageBootstrap {
             if (marker.createNewFile()) modes.setMode(marker, 0644, false);
         }
 
-        ensureVirtualPackages(new File(jb, "Library/dpkg/status"));
+        ensureVirtualPackages(new File(jb, "Library/dpkg/status"), firmware);
         normalizeTweakInjectLayout(jb, modes);
 
         for (String[] shim : SHIMS) {
@@ -238,6 +246,10 @@ final class PackageBootstrap {
     }
 
     static void ensureVirtualPackages(File statusFile) throws IOException {
+        ensureVirtualPackages(statusFile, null);
+    }
+
+    static void ensureVirtualPackages(File statusFile, String firmware) throws IOException {
         if (!statusFile.isFile()) return;
         String raw = new String(readAll(statusFile), StandardCharsets.UTF_8);
         String[] lines = raw.split("\n", -1);
@@ -254,9 +266,10 @@ final class PackageBootstrap {
         }
         String txt = repaired.toString();
 
+        String version = firmware == null || firmware.isEmpty() ? "27.2.1" : firmware;
         String[][] pkgs = {
-            {"firmware", "27.2.1", "Virtual iOS firmware version package"},
-            {"cy+os.ios", "27.2.1", "Virtual iOS operating system package"},
+            {"firmware", version, "Virtual iOS firmware version package"},
+            {"cy+os.ios", version, "Virtual iOS operating system package"},
             {"cy+cpu.arm64", "0", "Virtual arm64 CPU architecture package"},
             {"org.swift.libswift", "5.0", "Virtual Swift runtime package"},
             {"libkrw0-plugin", "1.0", "Virtual libkrw plugin placeholder"},

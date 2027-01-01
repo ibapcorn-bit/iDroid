@@ -188,9 +188,12 @@ enum Device {
         return this == PHONE || this == DUO || this == XR;
     }
 
-    /** Whether the rootless packages (PackageBootstrap) are for this device's system: iOS 27's iPhones. */
+    /**
+     * Whether the rootless packages (PackageBootstrap) are offered. The Procursus bootstrap and the
+     * tweak injection (ikernel, proc.cpp) are of no one iOS version, so every iPhone here has them.
+     */
     boolean packages() {
-        return this == PHONE || this == DUO;
+        return this == PHONE || this == DUO || this == XR;
     }
 
     /** Whether the device runs tvOS, as an Apple TV and a HomeView do. */
